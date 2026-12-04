@@ -51,12 +51,20 @@ export default function PdfToNotesForm({ isOpen, onClose, courses }: PdfNotesFor
           name: values.course,
           description: "",
         });
-        const serializedCourse = {
-          ...response.course,
-          createdAt: response.course.createdAt.toISOString(),
-          updatedAt: response.course.updatedAt.toISOString(),
-        };
-        dispatch(addCourse(serializedCourse));
+
+        if (response.error) {
+          setGlobalError(response.error);
+          return;
+        }
+
+        if (response.course) {
+          const serializedCourse = {
+            ...response.course,
+            createdAt: response.course.createdAt.toISOString(),
+            updatedAt: response.course.updatedAt.toISOString(),
+          };
+          dispatch(addCourse(serializedCourse));
+        }
       }
 
       const newBlob = await upload(file.name, file, {

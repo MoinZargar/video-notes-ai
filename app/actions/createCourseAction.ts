@@ -7,14 +7,14 @@ import { CreateCourseFormData } from "@/types/forms";
 
 export async function createCourse(values: CreateCourseFormData) {
     const session = await getServerSession(authOptions);
-    try {     
+    try {
         if (!session?.user) {
-            throw new Error("Unauthorized request");
+            return { error: "Unauthorized request" };
         }
-        
+
         const validatedFields = createCourseSchema.safeParse(values);
         if (!validatedFields.success) {
-            throw new Error("Invalid fields");
+            return { error: "Invalid fields" };
         }
         const { name, description } = validatedFields.data;
         //check if course already exists
@@ -22,21 +22,24 @@ export async function createCourse(values: CreateCourseFormData) {
             where: { name, userId: Number(session.user.id) }
         })
         if (courseExists) {
-            throw new Error("Course already exists");
+            return { error: "Course already exists" };
         }
         const course = await db.course.create({
             data: { name, description, userId: Number(session.user.id) },
         });
-        
+
         if (!course) {
-            throw new Error("Failed to create course");
+            return { error: "Failed to create course" };
         }
         return { success: "Course created successfully", course };
 
 
     } catch (error:any) {
-        console.log(error.stack)
-        throw error;
+        console.error("Create course error:", error);
+        if (error.code === 'P2002') {
+            return { error: "Course already exists" };
+        }
+        return { error: error?.message || "Something went wrong while creating course" };
     }
     finally {
         console.log("User ", session?.user?.email)

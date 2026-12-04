@@ -48,12 +48,19 @@ export default function VideoToNotesForm({ isOpen, onClose, courses }: VideoToNo
           description: "",
         })
 
-        const serializedCourse = {
-          ...response.course,
-          createdAt: response.course.createdAt.toISOString(),
-          updatedAt: response.course.updatedAt.toISOString(),
-        };
-        dispatch(addCourse(serializedCourse));
+        if (response.error) {
+          setGlobalError(response.error);
+          return;
+        }
+
+        if (response.course) {
+          const serializedCourse = {
+            ...response.course,
+            createdAt: response.course.createdAt.toISOString(),
+            updatedAt: response.course.updatedAt.toISOString(),
+          };
+          dispatch(addCourse(serializedCourse));
+        }
       }
 
       // Create notes from video

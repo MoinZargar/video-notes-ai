@@ -45,6 +45,10 @@ export default function CreateCourseForm() {
                 name: values.name.toLowerCase(),
                 description: values.description?.toLowerCase()
             });
+            if (response.error) {
+                setGlobalError(response.error);
+                return;
+            }
             if(response.success && response.course){
                 setSuccessMessage(response.success);
                 form.reset();
@@ -55,7 +59,7 @@ export default function CreateCourseForm() {
                 };
                 dispatch(addCourse(serializedCourse));
             }
-        
+
         } catch (error:any) {
             setGlobalError(error?.message || "Something went wrong while creating course");
         }
