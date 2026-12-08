@@ -22,7 +22,7 @@ export const generateNotesFromVideo = async (videoUrl: string): Promise<string> 
         if (transcript) {
             console.log(`Using transcript (${transcript.length} characters)`);
             result = await videoNotesModel.generateContent(
-                `The following is the full transcript of the YouTube video ${fullVideoUrl}. Generate the notes from this transcript.\n\nTRANSCRIPT:\n${transcript}`
+                `The following is the full transcript of the YouTube video ${fullVideoUrl}. Generate the notes from this transcript. The transcript may be in Hindi or another language (possibly in Devanagari script); always write the notes in English.\n\nTRANSCRIPT:\n${transcript}`
             );
         } else {
             // No captions available: fall back to sending the video itself
