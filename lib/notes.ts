@@ -3,6 +3,7 @@ import { videoNotesModel } from "@/lib/config/videoNotesAI";
 import { fileManager, pdfNotesModel } from "./config/pdfNotesAI";
 import { getYouTubeVideoId } from "@/lib/videoId";
 import { transcriptPrompt } from "./constants";
+import { getVideoTranscript } from "./transcript";
 
 export const generateNotesFromVideo = async (videoUrl: string): Promise<string> => {
     try {
@@ -13,16 +14,29 @@ export const generateNotesFromVideo = async (videoUrl: string): Promise<string> 
         console.log(`Generating notes from video: ${videoId}`);
         console.log("yt video url:", fullVideoUrl);
         
-        // Generate notes directly from video URL
-        const result = await videoNotesModel.generateContent
-        ([
-            {
-                fileData: {
-                fileUri: fullVideoUrl,
-                mimeType: "text/plain",
+        // Prefer the transcript: ~70x fewer tokens than sending the video,
+        // which keeps long videos under the free tier's 250K TPM limit.
+        const transcript = await getVideoTranscript(videoId);
+
+        let result;
+        if (transcript) {
+            console.log(`Using transcript (${transcript.length} characters)`);
+            result = await videoNotesModel.generateContent(
+                `The following is the full transcript of the YouTube video ${fullVideoUrl}. Generate the notes from this transcript.\n\nTRANSCRIPT:\n${transcript}`
+            );
+        } else {
+            // No captions available: fall back to sending the video itself
+            console.log("No transcript available, falling back to video input");
+            result = await videoNotesModel.generateContent
+            ([
+                {
+                    fileData: {
+                    fileUri: fullVideoUrl,
+                    mimeType: "text/plain",
+                    },
                 },
-            },
-        ]);
+            ]);
+        }
         const notes = result.response.text();
         
         if (!notes || notes.trim().length === 0) {
