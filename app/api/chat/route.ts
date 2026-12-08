@@ -28,7 +28,10 @@ export async function POST(req: NextRequest) {
   
     return NextResponse.json({ response }, { status: 200 });
   } catch (error: any) {
-    throw new Error(error?.message || "Something went wrong while generating response")
+    return NextResponse.json(
+      { error: error?.message || "Something went wrong while generating response" },
+      { status: 500 }
+    );
 
   }
   finally {

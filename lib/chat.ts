@@ -1,16 +1,17 @@
-import { chatModel, generationConfig } from "@/lib/config/chatAI";
+import { chatModel, chatFallbackModel, chatLastModel, generationConfig } from "@/lib/config/chatAI";
 import { ChatMessage } from "@/types/chat";
+import { generateWithFallback, geminiBusyMessage } from "@/lib/gemini";
 
 export const chatBot = async (message: string, history: ChatMessage[]): Promise<string> => {
     try {
-        const chatSession = chatModel.startChat({
-            generationConfig,
-            history:[
+        // Same as chatSession.sendMessage: full history plus the new user message
+        const result = await generateWithFallback([chatModel, chatFallbackModel, chatLastModel], {
+            contents: [
                 ...history,
-            ]
-        });
-
-        const result = await chatSession.sendMessage(message)
+                { role: "user", parts: [{ text: message }] },
+            ],
+            generationConfig,
+        })
         if (!result.response.text()) {
             throw new Error("Something went wrong while generating response")
         }
@@ -18,7 +19,6 @@ export const chatBot = async (message: string, history: ChatMessage[]): Promise<
     } catch (error: any) {
         console.log(error.stack)
         console.log(error?.response?.data?.message)
-        throw new Error("Something went wrong while generating response")
+        throw new Error(geminiBusyMessage(error) || "Something went wrong while generating response")
     }
 }
-

@@ -1,6 +1,7 @@
 
-import { videoNotesModel } from "@/lib/config/videoNotesAI";
-import { fileManager, pdfNotesModel } from "./config/pdfNotesAI";
+import { videoNotesModel, videoNotesFallbackModel, videoNotesLastModel } from "@/lib/config/videoNotesAI";
+import { generateWithFallback, geminiBusyMessage } from "./gemini";
+import { fileManager, pdfNotesModel, pdfNotesFallbackModel, pdfNotesLastModel } from "./config/pdfNotesAI";
 import { getYouTubeVideoId } from "@/lib/videoId";
 import { transcriptPrompt } from "./constants";
 import { getVideoTranscript } from "./transcript";
@@ -21,14 +22,14 @@ export const generateNotesFromVideo = async (videoUrl: string): Promise<string> 
         let result;
         if (transcript) {
             console.log(`Using transcript (${transcript.length} characters)`);
-            result = await videoNotesModel.generateContent(
+            result = await generateWithFallback([videoNotesModel, videoNotesFallbackModel, videoNotesLastModel],
                 `The following is the full transcript of the YouTube video ${fullVideoUrl}. Generate the notes from this transcript. The transcript may be in Hindi or another language (possibly in Devanagari script); always write the notes in English.\n\nTRANSCRIPT:\n${transcript}`
             );
         } else {
             // No captions available: fall back to sending the video itself
             console.log("No transcript available, falling back to video input");
-            result = await videoNotesModel.generateContent
-            ([
+            result = await generateWithFallback([videoNotesModel, videoNotesFallbackModel, videoNotesLastModel],
+            [
                 {
                     fileData: {
                     fileUri: fullVideoUrl,
@@ -55,8 +56,9 @@ export const generateNotesFromVideo = async (videoUrl: string): Promise<string> 
             throw new Error('API key is not configured properly');
         }
         
-        if (error.message?.includes('quota')) {
-            throw new Error('API quota exceeded. Please try again later.');
+        const busyMessage = geminiBusyMessage(error);
+        if (busyMessage) {
+            throw new Error(busyMessage);
         }
         
         if (error.message?.includes('SAFETY')) {
@@ -81,7 +83,7 @@ export const generateNotesFromPDF= async (fileUrl: string):Promise<string>  => {
         const pdfResp = await fetch(fileUrl)
             .then((response) => response.arrayBuffer());
 
-            const result = await pdfNotesModel.generateContent([
+            const result = await generateWithFallback([pdfNotesModel, pdfNotesFallbackModel, pdfNotesLastModel], [
                 {
                     inlineData: {
                         data: Buffer.from(pdfResp).toString("base64"),
@@ -95,6 +97,6 @@ export const generateNotesFromPDF= async (fileUrl: string):Promise<string>  => {
 
     } catch (error: any) {
         console.log("error", error.stack)
-        throw new Error("Something went wrong while processing pdf")
+        throw new Error(geminiBusyMessage(error) || "Something went wrong while processing pdf")
     }
 }
