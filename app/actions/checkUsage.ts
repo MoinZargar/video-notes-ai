@@ -5,6 +5,9 @@ import { SubscriptionStatus } from '@prisma/client';
 
 type usageType = 'video' | 'pdf' | 'chat'
 
+// Free-plan daily limits per user
+const DAILY_LIMITS: Record<usageType, number> = { video: 3, pdf: 6, chat: 6 }
+
 export async function checkUsage(usageType: usageType) {
     const session = await getServerSession(authOptions)
     try {
@@ -83,7 +86,7 @@ export async function checkUsage(usageType: usageType) {
             else currentCount = usageRecord?.chatCount || 0
 
             // 8. If limit reached, deny access
-            if (currentCount >= 6) {
+            if (currentCount >= DAILY_LIMITS[usageType]) {
                 return {
                     allowed: false,
                     message: `You have reached your daily limit for ${usageType}. Please try again in ${Math.ceil(24 - hoursDifference)} hours`
