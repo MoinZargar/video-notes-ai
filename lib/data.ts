@@ -77,7 +77,7 @@ export const plansData= [
       features: [
           '2 AI Chats per day',
           '2 PDF Uploads per day',
-          '2 YouTube Video Processing per day'
+          '3 YouTube Video Processing per day'
       ]
   },
   {
